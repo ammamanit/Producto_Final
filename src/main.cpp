@@ -1,5 +1,7 @@
-#include <iostream>
-using namespace std;
-int main(){
-	
+#include "SistemaFinanciero.h"
+
+int main() {
+    SistemaFinanciero sistema;
+    sistema.ejecutar();
+    return 0;
 }
