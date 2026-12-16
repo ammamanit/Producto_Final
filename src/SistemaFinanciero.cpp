@@ -8,10 +8,28 @@
 #include <algorithm>
 #include <limits>
 #include <cstdlib>
+#include <cerrno>
+#ifdef _WIN32
+#include <direct.h>
+#else
+#include <sys/stat.h>
+#include <sys/types.h>
+#endif
 
 using namespace std;
 
 namespace {
+    // Crea una carpeta si todavia no existe. Compatible con Windows y Linux.
+    void crearCarpeta(const string& nombre) {
+#ifdef _WIN32
+        if (_mkdir(nombre.c_str()) != 0 && errno != EEXIST) {
+#else
+        if (mkdir(nombre.c_str(), 0755) != 0 && errno != EEXIST) {
+#endif
+            cerr << "No se pudo crear la carpeta: " << nombre << "\n";
+        }
+    }
+
     string leerTexto(const string& mensaje) {
         string valor;
         cout << mensaje;
@@ -49,9 +67,71 @@ namespace {
 }
 
 SistemaFinanciero::SistemaFinanciero()
-    : cliente("Usuario principal", "00000000"), cuenta(cliente),
+    : cliente(), cuenta(cliente),
       archivoDatos("../data/transacciones.txt"),
-      archivoReporte("../reportes/reporte_financiero.txt"), siguienteId(1) {}
+      archivoReporte("../reportes/reporte_financiero.txt"),
+      archivoCliente("../data/cliente.txt"), siguienteId(1) {
+    crearCarpeta("../data");
+    crearCarpeta("../reportes");
+}
+
+void SistemaFinanciero::registrarCliente() {
+    cout << "===== DATOS DEL TITULAR =====\n";
+
+    cliente.setNombre(leerTexto("Nombre y apellidos: "));
+    cliente.setDocumento(leerTexto("DNI: "));
+    cliente.setNacionalidad(leerTexto("Nacionalidad: "));
+    cliente.setCorreo(leerTexto("Correo electronico: "));
+
+    guardarCliente();
+}
+
+void SistemaFinanciero::guardarCliente() const {
+    ofstream archivo(archivoCliente.c_str());
+
+    if (archivo.is_open()) {
+        archivo << limpiarCampo(cliente.getNombre()) << "|"
+                << limpiarCampo(cliente.getDocumento()) << "|"
+                << limpiarCampo(cliente.getNacionalidad()) << "|"
+                << limpiarCampo(cliente.getCorreo());
+        archivo.close();
+        cout << "Datos del titular guardados correctamente.\n";
+    }
+}
+
+void SistemaFinanciero::cargarCliente() {
+    ifstream archivo(archivoCliente.c_str());
+
+    if (!archivo.is_open()) {
+        registrarCliente();
+        return;
+    }
+
+    string linea, nombre, documento, nacionalidad, correo;
+
+    if (getline(archivo, linea)) {
+        stringstream datos(linea);
+
+        if (getline(datos, nombre, '|') &&
+            getline(datos, documento, '|') &&
+            getline(datos, nacionalidad, '|') &&
+            getline(datos, correo)) {
+
+            cliente.setNombre(nombre);
+            cliente.setDocumento(documento);
+            cliente.setNacionalidad(nacionalidad);
+            cliente.setCorreo(correo);
+
+            cout << "Bienvenido: " << cliente.getNombre() << "\n";
+        } else {
+            registrarCliente();
+        }
+    } else {
+        registrarCliente();
+    }
+
+    archivo.close();
+}
 
 bool SistemaFinanciero::idExiste(int id) const {
     return cuenta.buscarPorId(id) != 0;
@@ -95,7 +175,7 @@ void SistemaFinanciero::cargar() {
 
             if (id >= siguienteId) siguienteId = id + 1;
         } catch (...) {
-            // Se omite una linea daÃ±ada sin interrumpir la carga.
+            // Se omite una linea dañada sin interrumpir la carga.
         }
     }
     cout << "Se cargaron " << cuenta.cantidad() << " transacciones.\n";
@@ -120,6 +200,11 @@ void SistemaFinanciero::guardar() const {
 }
 
 void SistemaFinanciero::registrarTransaccion() {
+    if (cliente.getNombre().empty() || cliente.getDocumento().empty()) {
+        cout << "No hay cliente registrado. Ingrese los datos del titular primero:\n";
+        registrarCliente();
+    }
+
     cout << "\n1. Ingreso\n2. Gasto\n";
     int tipo = leerEntero("Seleccione el tipo: ");
     if (tipo != 1 && tipo != 2) {
@@ -138,7 +223,8 @@ void SistemaFinanciero::registrarTransaccion() {
         nueva.reset(new Gasto(siguienteId, fecha, categoria, monto, descripcion));
 
     cuenta.registrar(std::move(nueva));
-    cout << "Transaccion registrada con ID " << siguienteId << ".\n";
+    cout << "Transaccion registrada con ID " << siguienteId
+         << " para " << cliente.getNombre() << ".\n";
     ++siguienteId;
     guardar();
 }
@@ -221,7 +307,9 @@ void SistemaFinanciero::generarReporte() const {
 }
 
 void SistemaFinanciero::ejecutar() {
+    cargarCliente();
     cargar();
+
     int opcion;
     do {
         cout << "\n========== CONTROL FINANCIERO =========="
@@ -234,6 +322,7 @@ void SistemaFinanciero::ejecutar() {
              << "\n7. Mostrar resumen financiero"
              << "\n8. Generar reporte .txt"
              << "\n9. Guardar datos"
+             << "\n10. Registrar / cambiar cliente"
              << "\n0. Guardar y salir\n";
         opcion = leerEntero("Seleccione una opcion: ");
 
@@ -251,6 +340,7 @@ void SistemaFinanciero::ejecutar() {
             case 7: mostrarResumen(); break;
             case 8: generarReporte(); break;
             case 9: guardar(); break;
+            case 10: registrarCliente(); break;
             case 0: guardar(); cout << "Hasta luego.\n"; break;
             default: cout << "Opcion no valida.\n";
         }

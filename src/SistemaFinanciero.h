@@ -10,7 +10,11 @@ private:
     CuentaFinanciera cuenta;
     std::string archivoDatos;
     std::string archivoReporte;
+    std::string archivoCliente;
     int siguienteId;
+    void cargarCliente();
+    void guardarCliente() const;
+    void registrarCliente();
 
     bool idExiste(int id) const;
     static std::string limpiarCampo(const std::string& texto);
