@@ -20,8 +20,7 @@ En Dev-C++: crear un proyecto de consola, agregar todos los archivos `.cpp` de `
 - `data/transacciones.txt`: almacenamiento secuencial de movimientos.
 - `reportes/reporte_financiero.txt`: reporte generado por el programa.
 - `src/`: cabeceras e implementaciones C++.
-- https://docs.google.com/presentation/d/15OSvXzz3ljYOAOifM8_ychwx-tF34RXtsjPD_kdPLYE/edit?slide=id.g1f87997393_0_787#slide=id.g1f87997393_0_787: Documento de presentacion
-- 
+- https://gamma.app/docs/Sistema-de-Control-Financiero-Inclusivo-nl0jmqhvokmzb5m?mode=doc : presentación en .ppt
 ## Funcionalidades
 1. Registrar ingresos y gastos.
 2. Listar movimientos.
